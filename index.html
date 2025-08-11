@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#ffffff">
+<title>Fakturagenerator – WYSIWYG (A4, 3 teman, kompakt)</title>
+<style>
+  :root{
+    --bg:#f7f7fb; --card:#ffffff; --ink:#121212; --muted:#6b7280; --line:#e6e7eb;
+    --accent:#ffd500; --accent-ink:#1a1a1a; --radius:18px; --shadow:0 10px 30px rgba(0,0,0,.08);
+    --soft:#fff5b3; --soft-border:#ffe168;
+  }
+  .theme-solgul{ --accent:#ffd500; --accent-ink:#1a1a1a; --soft:#fff5b3; --soft-border:#ffe168; }
+  .theme-kobolt{ --accent:#2456ff; --accent-ink:#ffffff; --soft:#e8edff; --soft-border:#cfd9ff; }
+  .theme-skogsgron{ --accent:#17a34a; --accent-ink:#ffffff; --soft:#e6f6ec; --soft-border:#c9ecd7; }
+
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0}
+  body{font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Helvetica Neue', Arial;
+       color:var(--ink); background:linear-gradient(180deg,#fcfcff, #f3f4f8 40%, #eef0f6);}
+  header{position:sticky; top:0; z-index:20; backdrop-filter:saturate(1.1) blur(8px);
+         background:rgba(255,255,255,.8); border-bottom:1px solid var(--line);}
+  .wrap{max-width:1100px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .badge{width:36px; height:36px; border-radius:12px; background:var(--accent); color:var(--accent-ink);
+         display:grid; place-items:center; font-weight:800; box-shadow:inset 0 -2px 0 rgba(0,0,0,.12), 0 6px 14px rgba(0,0,0,.08)}
+  h1{font-size:16px; margin:0}
+  .sub{font-size:12px; color:var(--muted)}
+  .btn{appearance:none; border:1px solid var(--ink); border-color:transparent; padding:8px 12px; border-radius:10px;
+       background:#fff; box-shadow:var(--shadow); cursor:pointer; font-weight:600; font-size:14px}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+  select.theme{padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; box-shadow:var(--shadow); font-weight:600}
+  .container{max-width:1100px; margin:16px auto 32px; padding:0 12px; display:grid; gap:12px}
+  .sheet{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:18px}
+  .kicker{display:inline-flex; align-items:center; gap:6px; background:var(--soft); color:var(--accent-ink); border:1px solid var(--soft-border);
+          border-radius:999px; padding:4px 8px; font-size:11px; box-shadow:inset 0 -1px 0 rgba(0,0,0,.06)}
+  .grid{display:grid; gap:10px}
+  .grid-2{grid-template-columns:1.2fr .8fr}
+  @media(max-width:900px){ .grid-2{grid-template-columns:1fr} }
+  .title{display:flex; gap:10px; align-items:center; justify-content:space-between}
+  .logo{width:56px; height:56px; border-radius:14px; object-fit:contain; display:none}
+  .top-meta{display:grid; gap:4px; text-align:right; color:#374151; font-size:12px}
+  .box{border:1px solid var(--line); border-radius:14px; padding:10px; background:linear-gradient(180deg,#fff,#fafafa)}
+  .box.meta{padding:8px 10px; border-radius:14px; background:linear-gradient(180deg,#ffffff,#fbfbfc)}
+  .meta-grid{display:grid; grid-template-columns:1fr auto; gap:6px 10px; font-size:12px}
+  .meta-grid .label{color:#6b7280}
+  table{width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed}
+  col.desc{width:50%} col.qty{width:12%} col.rate{width:16%} col.vat{width:8%} col.sum{width:14%}
+  th,td{border-bottom:1px solid var(--line); padding:8px 8px; text-align:left; vertical-align:top; word-wrap:break-word}
+  th{color:#6b7280; font-weight:700}
+  .right{text-align:right}
+  .summary{background:var(--soft); border:1px solid var(--soft-border); border-radius:14px; padding:10px; font-size:13px}
+  .muted{color:var(--muted)}
+  .footer{display:grid; gap:4px; grid-template-columns:repeat(1,1fr); font-size:11px; color:var(--muted)}
+  @media(min-width:640px){ .footer{grid-template-columns:repeat(3,1fr)} }
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; box-shadow:var(--shadow)}
+  .panel h3{margin:0 0 4px; font-size:14px}
+  .row{display:grid; gap:8px}
+  @media(min-width:720px){ .row-3{grid-template-columns:repeat(3,1fr)} .row-4{grid-template-columns:repeat(4,1fr)} .row-5{grid-template-columns:repeat(5,1fr)} }
+  input, select{width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px}
+  .editable[contenteditable="true"]{outline:2px dashed color-mix(in oklab, var(--accent) 55%, #0000); outline-offset:2px; border-radius:6px}
+  .vat-chip{display:inline-block; padding:3px 7px; border-radius:999px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:12px}
+  .shadow-inset{box-shadow: inset 0 0 0 1px var(--line), 0 10px 20px rgba(0,0,0,.05)}
+  .avoid-break{break-inside: avoid-page; page-break-inside: avoid;}
+  @page { size: A4 portrait; margin: 12mm 10mm 12mm 10mm; }
+  @media print{
+    header,.no-print{display:none !important}
+    body{background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+    .container{max-width:none; margin:0; padding:0}
+    .sheet{border:0; box-shadow:none; border-radius:0; padding:0}
+    .title h2{font-size:20px; margin-top:4px}
+    .top-meta{font-size:11px; gap:2px}
+    .box{padding:8px} .box.meta{padding:6px 8px}
+    table{font-size:11.5px}
+    th,td{padding:5px 6px}
+    .logo{width:44px; height:44px}
+    .summary{background:#fff; padding:8px}
+  }
+</style>
+</head>
+<body class="theme-solgul">
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="badge">F</div>
+      <div>
+        <div class="sub">Fakturagenerator</div>
+        <h1>WYSIWYG – kompakt A4</h1>
+      </div>
+    </div>
+    <div class="toolbar no-print">
+      <select id="themeSelect" class="theme" title="Tema">
+        <option value="solgul">Solgul (vit + gul)</option>
+        <option value="kobolt">Kobolt (vit + blå)</option>
+        <option value="skogsgron">Skogsgrön (vit + grön)</option>
+      </select>
+      <button class="btn primary" id="toggleEdit">Redigeringsläge: Av</button>
+      <button class="btn" id="addRow">Lägg till rad</button>
+      <button class="btn" id="printBtn">Skriv ut / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="container grid">
+  <section class="panel no-print avoid-break">
+    <h3>Snabb: lägg till dagar × timmar</h3>
+    <div class="row row-5">
+      <label>Datum <input type="date" id="d-date"></label>
+      <label>Timmar <input type="number" step="0.25" id="d-hours" value="8"></label>
+      <label>Á-pris (SEK) <input type="number" step="1" id="d-rate" value="800"></label>
+      <label>Moms
+        <select id="d-vat">
+          <option value="0.25">25%</option>
+          <option value="0.12">12%</option>
+          <option value="0.06">6%</option>
+          <option value="0">0%</option>
+        </select>
+      </label>
+      <div style="display:flex; align-items:end">
+        <button class="btn" id="d-add">Lägg till dag</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet shadow-inset avoid-break">
+    <div class="title">
+      <div style="display:flex; gap:10px; align-items:center">
+        <img id="v-logo" class="logo" alt="Logo"/>
+        <div>
+          <div class="kicker">Godkänd för F-skatt</div>
+          <h2 id="v-title" class="editable" contenteditable="false" style="margin:6px 0 0; font-size:26px; line-height:1.15">Faktura</h2>
+        </div>
+      </div>
+      <div class="top-meta">
+        <div id="v-fname" class="editable" contenteditable="false">Ditt Företag AB</div>
+        <div id="v-faddr1" class="editable" contenteditable="false">Gatuadress 1</div>
+        <div id="v-faddr2" class="editable" contenteditable="false">111 22 Stockholm</div>
+        <div id="v-forg" class="editable" contenteditable="false">Org.nr: 559000-0000</div>
+        <div id="v-fvat" class="editable" contenteditable="false">VAT: SE559000000001</div>
+        <div id="v-femail" class="editable" contenteditable="false">E-post: info@dittforetag.se</div>
+        <div id="v-fphone" class="editable" contenteditable="false">Tel: 070-000 00 00</div>
+      </div>
+    </div>
+
+    <div class="grid row-2 avoid-break" style="margin-top:14px">
+      <div class="box">
+        <div class="muted" style="margin-bottom:4px">Fakturera till</div>
+        <div id="v-cname" class="editable" contenteditable="false" style="font-weight:700">Kund AB</div>
+        <div id="v-cref" class="editable" contenteditable="false">Att: Anna Andersson</div>
+        <div id="v-corg" class="editable" contenteditable="false">Org.nr: </div>
+        <div id="v-cvat" class="editable" contenteditable="false">VAT: </div>
+        <div id="v-caddr1" class="editable" contenteditable="false">Adressvägen 1</div>
+        <div id="v-caddr2" class="editable" contenteditable="false">222 33 Göteborg</div>
+        <div id="v-cemail" class="editable" contenteditable="false">kontakt@kund.se</div>
+      </div>
+      <div class="box meta">
+        <div class="meta-grid">
+          <div class="label">Fakturanr</div><div id="v-ino" class="editable right" contenteditable="false" style="font-weight:700">FV-250811-12</div>
+          <div class="label">Datum</div><div id="v-idate" class="editable right" contenteditable="false">2025-08-11</div>
+          <div class="label">Förfaller</div><div id="v-idue" class="editable right" contenteditable="false">2025-09-10</div>
+          <div class="label">Er referens</div><div id="v-iref" class="editable right" contenteditable="false"></div>
+          <div class="label">Betalvillkor</div><div id="v-iterms" class="editable right" contenteditable="false">30 dagar</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px; overflow:auto">
+      <table id="rows" class="avoid-break">
+        <colgroup>
+          <col class="desc"><col class="qty"><col class="rate"><col class="vat"><col class="sum">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Beskrivning</th>
+            <th>Antal</th>
+            <th>Á-pris</th>
+            <th>Moms</th>
+            <th class="right">Belopp</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid row-2 avoid-break" style="margin-top:14px">
+      <div>
+        <div style="font-weight:600; margin-bottom:4px">Betalning</div>
+        <div id="v-bg" class="editable" contenteditable="false">Bankgiro: 123-4567</div>
+        <div id="v-iban" class="editable" contenteditable="false">IBAN: SE12 3456 7890 1234 5678 9012</div>
+        <div id="v-bic" class="editable" contenteditable="false">BIC/SWIFT: SWEDSESS</div>
+        <div id="v-footer" class="editable" contenteditable="false" style="margin-top:8px; white-space:pre-wrap; color:#4b5563">
+          Tack för er beställning! Vid frågor kontakta oss.
+        </div>
+      </div>
+      <div class="summary avoid-break" id="v-summary"></div>
+    </div>
+
+    <div class="footer avoid-break" style="margin-top:12px">
+      <div id="v-meta1"></div>
+      <div id="v-meta2"></div>
+      <div id="v-meta3"></div>
+    </div>
+  </section>
+</div>
+
+<template id="row-tpl">
+  <tr>
+    <td class="desc editable" contenteditable="false">Arbete – 2025-08-11</td>
+    <td class="qty editable" contenteditable="false">8</td>
+    <td class="rate editable" contenteditable="false">800</td>
+    <td class="vat"><span class="vat-chip">25%</span></td>
+    <td class="sum right">–</td>
+  </tr>
+</template>
+
+<script>
+  const SEK = new Intl.NumberFormat('sv-SE',{style:'currency', currency:'SEK'});
+  const VAT_STEPS = [25,12,6,0];
+
+  const state = JSON.parse(localStorage.getItem('faktura.wysiwyg.v3')||'null') || {
+    theme:'solgul',
+    f:{name:'Ditt Företag AB', addr1:'Gatuadress 1', addr2:'111 22 Stockholm', org:'559000-0000', vat:'SE559000000001', email:'E-post: info@dittforetag.se', phone:'Tel: 070-000 00 00', bg:'Bankgiro: 123-4567', iban:'IBAN: SE12 3456 7890 1234 5678 9012', bic:'BIC/SWIFT: SWEDSESS', logo:'', fskatt:true},
+    c:{name:'Kund AB', ref:'Att: Anna Andersson', org:'', vat:'', addr1:'Adressvägen 1', addr2:'222 33 Göteborg', email:'kontakt@kund.se'},
+    i:{title:'Faktura', ino:'FV-250811-12', idate:new Date().toISOString().slice(0,10), idue:'', iref:'', iterms:'30 dagar', footer:'Tack för er beställning! Vid frågor kontakta oss.'},
+    rows:[{desc:'Arbete – '+new Date().toISOString().slice(0,10), qty:8, rate:800, vat:25}],
+    round:true,
+    edit:false
+  };
+  if(!state.i.idue){ state.i.idue = addDays(state.i.idate, 30); }
+
+  // Theme
+  const body = document.body;
+  const themeSelect = document.getElementById('themeSelect');
+  function applyTheme(t){ body.className = 'theme-'+t; themeSelect.value=t; }
+  themeSelect.addEventListener('change', ()=>{ state.theme = themeSelect.value; save(); applyTheme(state.theme); });
+  applyTheme(state.theme);
+
+  const qsa = s => Array.from(document.querySelectorAll(s));
+  const el = id => document.getElementById(id);
+
+  // Buttons
+  el('toggleEdit').addEventListener('click', ()=>{ state.edit = !state.edit; setEditMode(state.edit); save(); });
+  el('printBtn').addEventListener('click', ()=>window.print());
+  el('addRow').addEventListener('click', ()=>{ addRow({}); });
+
+  // Quick days helper
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const dDate = el('d-date'); if(!dDate.value) dDate.value = new Date().toISOString().slice(0,10);
+  });
+  el('d-add').addEventListener('click', ()=>{
+    const date = el('d-date').value || new Date().toISOString().slice(0,10);
+    const hours = parseFloat(el('d-hours').value||'0')||0;
+    const rate = parseFloat(el('d-rate').value||'0')||0;
+    const vatF = parseFloat(el('d-vat').value||'0')||0;
+    addRow({desc:`Arbete – ${date}`, qty:hours, rate, vat:Math.round(vatF*100)});
+  });
+
+  function setEditMode(on){ qsa('.editable').forEach(n=> n.setAttribute('contenteditable', on ? 'true' : 'false')); el('toggleEdit').textContent='Redigeringsläge: ' + (on?'På':'Av'); }
+
+  function addRow(patch){
+    const r = Object.assign({desc:'Arbete', qty:1, rate:800, vat:25}, patch||{});
+    state.rows.push(r); save(); renderRows(); renderSummary();
+  }
+
+  function bindInlineText(map){
+    for(const [id, path] of Object.entries(map)){
+      const n = el(id);
+      n.addEventListener('input', ()=>{ setPath(path, n.textContent.trim()); if(id==='v-femail' && !n.textContent.includes('E-post')) setTextPrefix(n,'E-post: '); if(id==='v-fphone' && !n.textContent.includes('Tel')) setTextPrefix(n,'Tel: '); save(); });
+    }
+  }
+  function setTextPrefix(node, prefix){ const t = node.textContent.replace(/^.*?:\\s*/,'').trim(); node.textContent = prefix + t; }
+
+  function renderHeader(){
+    const f=state.f, c=state.c, i=state.i;
+    const logo = el('v-logo'); if(f.logo){ logo.src=f.logo; logo.style.display='block'; } else { logo.style.display='none'; }
+    el('v-fname').textContent=f.name; el('v-faddr1').textContent=f.addr1; el('v-faddr2').textContent=f.addr2;
+    el('v-forg').textContent='Org.nr: ' + (f.org||''); el('v-fvat').textContent=f.vat?('VAT: '+f.vat):'';
+    el('v-femail').textContent=f.email||''; el('v-fphone').textContent=f.phone||'';
+    el('v-cname').textContent=c.name; el('v-cref').textContent=c.ref; el('v-corg').textContent=c.org?('Org.nr: '+c.org):'';
+    el('v-cvat').textContent=c.vat?('VAT: '+c.vat):''; el('v-caddr1').textContent=c.addr1; el('v-caddr2').textContent=c.addr2; el('v-cemail').textContent=c.email;
+    el('v-title').textContent=i.title; el('v-ino').textContent=i.ino; el('v-idate').textContent=i.idate; el('v-idue').textContent=i.idue; el('v-iref').textContent=i.iref; el('v-iterms').textContent=i.iterms;
+    el('v-bg').textContent=f.bg; el('v-iban').textContent=f.iban; el('v-bic').textContent=f.bic; el('v-footer').textContent=i.footer;
+    el('v-meta1').textContent=['Org.nr: '+(f.org||''), f.vat?'• VAT: '+f.vat:''].filter(Boolean).join(' ');
+    el('v-meta2').textContent=[f.email, f.phone].filter(Boolean).join(' • ');
+    el('v-meta3').textContent=f.fskatt?'Godkänd för F-skatt':'';
+  }
+
+  function renderRows(){
+    const body = el('tbody'); body.innerHTML='';
+    state.rows.forEach((r, idx)=>{
+      const node = document.getElementById('row-tpl').content.cloneNode(true);
+      const tr = node.querySelector('tr');
+      const desc = node.querySelector('.desc');
+      const qty  = node.querySelector('.qty');
+      const rate = node.querySelector('.rate');
+      const vat  = node.querySelector('.vat .vat-chip');
+      const sum  = node.querySelector('.sum');
+
+      desc.textContent = r.desc||'';
+      qty.textContent = r.qty;
+      rate.textContent = r.rate;
+      vat.textContent = r.vat + '%';
+      sum.textContent = SEK.format((Number(r.qty)||0) * (Number(r.rate)||0));
+
+      [desc, qty, rate].forEach(n=>{
+        n.setAttribute('contenteditable', state.edit ? 'true' : 'false');
+        n.addEventListener('input', ()=>{
+          const v = n.textContent.trim();
+          if(n===qty || n===rate){
+            const num = v.replace(/[^0-9.,-]/g,'').replace(',','.');
+            if(n===qty) r.qty = parseFloat(num)||0;
+            if(n===rate) r.rate = parseFloat(num)||0;
+            sum.textContent = SEK.format((Number(r.qty)||0) * (Number(r.rate)||0));
+          }else{
+            r.desc = v;
+          }
+          save(); renderSummary();
+        });
+      });
+
+      vat.addEventListener('click', ()=>{
+        const i = VAT_STEPS.indexOf(r.vat);
+        r.vat = VAT_STEPS[(i+1)%VAT_STEPS.length];
+        vat.textContent = r.vat + '%';
+        save(); renderSummary();
+      });
+
+      // Delete gestures
+      tr.addEventListener('dblclick', ()=>{ state.rows.splice(idx,1); save(); renderRows(); renderSummary(); });
+      let pressTimer;
+      tr.addEventListener('touchstart', ()=>{ pressTimer=setTimeout(()=>{ state.rows.splice(idx,1); save(); renderRows(); renderSummary(); }, 600); });
+      ['touchend','touchmove'].forEach(evt=> tr.addEventListener(evt, ()=>clearTimeout(pressTimer)));
+
+      body.appendChild(node);
+    });
+  }
+
+  function renderSummary(){
+    let ex = 0; const moms = new Map();
+    state.rows.forEach(r=>{
+      const sum = (Number(r.qty)||0) * (Number(r.rate)||0);
+      ex += sum;
+      moms.set(r.vat, (moms.get(r.vat)||0) + sum * (r.vat/100));
+    });
+    let momsTotal = 0; moms.forEach(v=>momsTotal+=v);
+    let total = ex + momsTotal; if(state.round) total = Math.round(total);
+
+    const lines = [];
+    lines.push(kv('Summa exkl. moms', format(ex)));
+    [...moms.entries()].sort((a,b)=>b[0]-a[0]).forEach(([rate,val])=>{ lines.push(kv(`Moms ${rate}%`, format(val))); });
+    lines.push('<hr style="border:none;border-top:1px solid var(--soft-border); margin:6px 0">');
+    lines.push(kv('<b>Att betala</b>', `<b>${format(total)}</b>`));
+    el('v-summary').innerHTML = lines.join('');
+  }
+  function kv(k,v){ return `<div style="display:flex; justify-content:space-between; gap:10px"><span>${k}</span><span>${v}</span></div>`; }
+  function format(n){ return SEK.format(n); }
+
+  bindInlineText({
+    'v-fname':'f.name','v-faddr1':'f.addr1','v-faddr2':'f.addr2','v-forg':'f.org','v-fvat':'f.vat','v-femail':'f.email','v-fphone':'f.phone',
+    'v-cname':'c.name','v-cref':'c.ref','v-corg':'c.org','v-cvat':'c.vat','v-caddr1':'c.addr1','v-caddr2':'c.addr2','v-cemail':'c.email',
+    'v-title':'i.title','v-ino':'i.ino','v-idate':'i.idate','v-idue':'i.idue','v-iref':'i.iref','v-iterms':'i.iterms',
+    'v-bg':'f.bg','v-iban':'f.iban','v-bic':'f.bic','v-footer':'i.footer'
+  });
+
+  function setPath(path,val){
+    const keys = path.split('.'); let o = state;
+    for(let i=0;i<keys.length-1;i++){ const k=keys[i]; if(!(k in o)) o[k]={}; o=o[k]; }
+    o[keys[keys.length-1]] = val;
+  }
+  function save(){ localStorage.setItem('faktura.wysiwyg.v3', JSON.stringify(state)); }
+
+  function addDays(dateStr, days){
+    const d = new Date(dateStr); d.setDate(d.getDate() + Number(days||0)); return d.toISOString().slice(0,10);
+  }
+
+  function renderAll(){ renderHeader(); renderRows(); renderSummary(); setEditMode(state.edit); }
+  renderAll();
+</script>
+</body>
+</html>
